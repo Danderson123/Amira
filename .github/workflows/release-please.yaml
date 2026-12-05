@@ -41,7 +41,8 @@ jobs:
   build-and-upload-sif:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) no longer has libfuse3-3, which the Apptainer .deb depends on
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout

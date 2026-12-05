@@ -1,0 +1,58 @@
+# Build the Singularity image for an existing release and attach it to that release.
+# Run this manually from the Actions tab, e.g. if the build in release-please.yaml failed.
+name: build-sif
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and upload the image for (e.g. v0.12.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload-sif:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      # Install Apptainer (Singularity successor) on the runner
+      - name: Setup Apptainer
+        uses: eWaterCycle/setup-apptainer@v2
+        with:
+          apptainer-version: "1.4.1"
+
+      - name: Build SIF from Singularity.def
+        env:
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="amira_${TAG}.sif"
+
+          if [[ ! -f "Singularity.def" ]]; then
+            echo "ERROR: Singularity.def not found at repo root."
+            exit 1
+          fi
+
+          # Try unprivileged build first; fallback to sudo if needed.
+          apptainer build "${OUT}" Singularity.def || sudo apptainer build "${OUT}" Singularity.def
+
+          ls -lh "${OUT}"
+
+      - name: Upload SIF to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Upload and overwrite if re-run
+          gh release upload "${TAG}" "amira_${TAG}.sif" --clobber
