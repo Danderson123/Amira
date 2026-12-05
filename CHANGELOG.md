@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.12.0](https://github.com/Danderson123/Amira/compare/v0.11.0...v0.12.0) (2026-12-05)
+
+
+### Build System
+
+* bump pytest to 9.0.3 and setuptools to 84.1.0 to fix known vulnerabilities ([cb6f9d5](https://github.com/Danderson123/Amira/commit/cb6f9d53b3510a59a8dad8621bd4a874339b0979))
+* require Python &gt;=3.11 and bump flye to 2.9.5 ([bb03464](https://github.com/Danderson123/Amira/commit/bb03464016e08da98f363e74fcd89e8648ba4d37))
+
+
+### Continuous Integration
+
+* restore release-please package-name to amira ([9ee0e77](https://github.com/Danderson123/Amira/commit/9ee0e7770205d2f4c6661fa206dc10678eb4dd36))
+
+
+### Features
+
+* add sample filename to output table if specified, use gzip -c instea of zcat for cross-platform support ([4df71cf](https://github.com/Danderson123/Amira/commit/4df71cf1eedb0f85c7a67f01f18ea7198ae74e94))
+
+
+### Bug Fixes
+
+* handle empty k-mer histograms, no mapped genes and zero-match alleles ([bc670a2](https://github.com/Danderson123/Amira/commit/bc670a2c08d54928c4234038c76bc90a58ef112c))
+* quote shell paths, harden gzip handling, guard zero depth ([2d15511](https://github.com/Danderson123/Amira/commit/2d15511144f821243a8a1241d133e310b4a3eb20))
+
 ## [0.11.0](https://github.com/Danderson123/Amira/compare/v0.10.0...v0.11.0) (2025-08-02)
 
 
