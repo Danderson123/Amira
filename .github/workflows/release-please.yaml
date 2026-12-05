@@ -22,7 +22,7 @@ jobs:
         uses: google-github-actions/release-please-action@v3
         with:
           release-type: python
-          package-name: amira_test
+          package-name: amira
           changelog-types: >
             [
               { "type": "build", "section": "Build System", "hidden": false },
