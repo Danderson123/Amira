@@ -1,6 +1,7 @@
 import gzip
 import os
 import random
+import shlex
 import subprocess
 import sys
 
@@ -67,16 +68,17 @@ def downsample_reads(fastq_content, read_path, output_dir, max_reads=100000):
         o.write("\n".join(list(selected_reads)))
     # filter the fastq
     read_fastq_path = os.path.join(output_dir, "subsampled_reads.fq.gz")
-    command = f"fastaq filter --ids_file {os.path.join(output_dir, 'selected_reads.txt')} "
-    command += f"{read_path} {read_fastq_path}"
+    ids_file = os.path.join(output_dir, "selected_reads.txt")
+    command = f"fastaq filter --ids_file {shlex.quote(ids_file)} "
+    command += f"{shlex.quote(read_path)} {shlex.quote(read_fastq_path)}"
     subprocess.run(command, shell=True, check=True)
     return read_fastq_path
 
 
 def write_modified_fastq(fastq_content, read_path, output_dir):
     # compress the fastq file
-    if ".gz" not in read_path:
+    if not read_path.endswith(".gz"):
         sys.stderr.write(f"\nAmira: compressing {read_path}\n")
-        subprocess.run(f"gzip -k -1 {read_path}", shell=True, check=True)
+        subprocess.run(["gzip", "-k", "-f", "-1", read_path], check=True)
         read_path = read_path + ".gz"
     return read_path, fastq_content

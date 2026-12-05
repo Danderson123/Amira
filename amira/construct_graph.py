@@ -676,9 +676,11 @@ class GeneMerGraph:
                     raise ValueError("Gene sequences do not match in alternative path.")
         return newAnnotations
 
-    def remove_short_linear_paths(self, min_length, sample_genesOfInterest={}):
+    def remove_short_linear_paths(self, min_length, sample_genesOfInterest=None):
         """remove nodeHashes on reads if on a linear path of length < min_length. \
             Returns a list of nodeHashes that have been removed"""
+        if sample_genesOfInterest is None:
+            sample_genesOfInterest = {}
         paths_to_remove = {}
         for node in self.all_nodes():
             if self.get_degree(node) == 1:
@@ -982,8 +984,8 @@ class GeneMerGraph:
                     matrix[node_index[node_hash], node_index[neighbor_hash]] = 1
         return matrix
 
-    def find_paths(self, matrix, start, end, path=[]):
-        path = path + [start]
+    def find_paths(self, matrix, start, end, path=None):
+        path = (path if path is not None else []) + [start]
         if start == end:
             return [path]
         paths = []
