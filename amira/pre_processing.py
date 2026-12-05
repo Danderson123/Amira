@@ -256,6 +256,10 @@ def convert_pandora_output(
                     distances[read_name] = []
                 distances[read_name].append(regionStart - read_tracking[read.query_name]["end"])
                 read_tracking[read.query_name]["end"] = regionEnd
+    # no reads mapped to any gene so there is nothing to call
+    if len(geneCounts) == 0:
+        sys.stderr.write("\nAmira: no genes were found on any reads.\n")
+        return {}, set(), {}
     # get the min relative gene frequency
     geneMinCoverage = statistics.mean(geneCounts.values()) * relativeMinGeneThreshold
     # filter genes that do not meet the minimum coverage threshold

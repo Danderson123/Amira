@@ -178,7 +178,10 @@ def filter_results(
             else:
                 if skip_depth_filtering is False:
                     relative_depth = row["Relative mean read depth"]
-                    if relative_depth < min_relative_depth:
+                    # depth can be "N/A" if it could not be estimated
+                    if isinstance(relative_depth, (int, float)) and (
+                        relative_depth < min_relative_depth
+                    ):
                         message = f"\nAmira: allele {row['Amira allele']} removed "
                         message += "due to insufficient relative read depth "
                         message += f"({relative_depth}).\n"
@@ -382,7 +385,10 @@ def get_closest_allele(
                 # get the proportion of the reference covered by the query
                 prop_covered = read.query_alignment_length / total_length
             # add the stats to the dictionaries
-            if prop_matching > ref_matching[read.reference_name]:
+            if (
+                read.reference_name not in ref_cigarstrings
+                or prop_matching > ref_matching[read.reference_name]
+            ):
                 ref_matching[read.reference_name] = prop_matching
                 ref_cigarstrings[read.reference_name] = read.cigarstring
                 ref_cigartuples[read.reference_name] = read.cigartuples
@@ -1008,9 +1014,18 @@ def kmer_cutoff_estimation(kmer_counts):
 def estimate_kmer_depth(kmer_counts, histogram_path, debug=False):
     x_values, y_values = zip(*sorted(kmer_counts.items()))
     log_counts = np.log(np.array(y_values) + 1)
-    window_length = min(30, len(log_counts) // 2 * 2 + 1)
+    # the window must be odd, no longer than the data and longer than the polynomial order
+    n_points = len(log_counts)
+    window_length = min(30, n_points if n_points % 2 else n_points - 1)
+    if window_length <= 3:
+        sys.stderr.write("\nAmira: too few k-mer counts to estimate the read depth.\n")
+        return 0
     smoothed_log_counts = savgol_filter(log_counts, window_length, 3)
     peak_indices, _ = find_peaks(smoothed_log_counts)
+    if len(peak_indices) == 0:
+        # no peak in the k-mer histogram, e.g. very low coverage
+        sys.stderr.write("\nAmira: no peak in the k-mer histogram, read depth set to 0.\n")
+        return 0
     # Get the highest peak
     max_peak_index = peak_indices[np.argmax(smoothed_log_counts[peak_indices])]
     depth = x_values[max_peak_index]  # Get k-mer depth based on x-values
