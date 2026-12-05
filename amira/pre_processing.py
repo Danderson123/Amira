@@ -2,6 +2,7 @@ import glob
 import json
 import os
 import random
+import shlex
 import statistics
 import subprocess
 import sys
@@ -136,14 +137,13 @@ def remove_poorly_mapped_genes(
 ):
     sys.stderr.write("\nAmira: removing genes with low coverage\n")
     # map the reads to the pandora consensus
-    map_command = f"{minimap2_path} -x map-ont -a --MD --secondary=no -t {cores} "
-    map_command += f"-o {os.path.join(output_dir, 'mapped_to_consensus.sam')} "
-    map_command += f"{consensus_file} {read_path} && "
-    map_command += (
-        f"{samtools_path} sort -@ {cores} {os.path.join(output_dir, 'mapped_to_consensus.sam')} > "
-    )
-    map_command += f"{os.path.join(output_dir, 'mapped_to_consensus.bam')} && "
-    map_command += f"{samtools_path} index {os.path.join(output_dir, 'mapped_to_consensus.bam')}"
+    q = shlex.quote
+    sam_path = os.path.join(output_dir, "mapped_to_consensus.sam")
+    bam_path = os.path.join(output_dir, "mapped_to_consensus.bam")
+    map_command = f"{q(minimap2_path)} -x map-ont -a --MD --secondary=no -t {cores} "
+    map_command += f"-o {q(sam_path)} {q(consensus_file)} {q(read_path)} && "
+    map_command += f"{q(samtools_path)} sort -@ {cores} {q(sam_path)} > {q(bam_path)} && "
+    map_command += f"{q(samtools_path)} index {q(bam_path)}"
     subprocess.run(map_command, shell=True, check=True)
     # Load the BAM file
     bam_path = os.path.join(output_dir, "mapped_to_consensus.bam")
