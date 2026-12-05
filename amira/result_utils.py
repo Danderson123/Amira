@@ -1,6 +1,7 @@
 import glob
 import json
 import os
+import shlex
 import shutil
 import statistics
 import subprocess
@@ -177,7 +178,10 @@ def filter_results(
             else:
                 if skip_depth_filtering is False:
                     relative_depth = row["Relative mean read depth"]
-                    if relative_depth < min_relative_depth:
+                    # depth can be "N/A" if it could not be estimated
+                    if isinstance(relative_depth, (int, float)) and (
+                        relative_depth < min_relative_depth
+                    ):
                         message = f"\nAmira: allele {row['Amira allele']} removed "
                         message += "due to insufficient relative read depth "
                         message += f"({relative_depth}).\n"
@@ -381,7 +385,10 @@ def get_closest_allele(
                 # get the proportion of the reference covered by the query
                 prop_covered = read.query_alignment_length / total_length
             # add the stats to the dictionaries
-            if prop_matching > ref_matching[read.reference_name]:
+            if (
+                read.reference_name not in ref_cigarstrings
+                or prop_matching > ref_matching[read.reference_name]
+            ):
                 ref_matching[read.reference_name] = prop_matching
                 ref_cigarstrings[read.reference_name] = read.cigarstring
                 ref_cigartuples[read.reference_name] = read.cigartuples
@@ -616,7 +623,7 @@ def compare_reads_to_references(
                 "Number of reads used for polishing": len(unique_reads),
             }
         if len(references) > 1:
-            (closest_allele, match_proportion, match_length, coverage_proportion, cigarstrings) = (
+            closest_allele, match_proportion, match_length, coverage_proportion, cigarstrings = (
                 [],
                 [],
                 [],
@@ -1007,9 +1014,18 @@ def kmer_cutoff_estimation(kmer_counts):
 def estimate_kmer_depth(kmer_counts, histogram_path, debug=False):
     x_values, y_values = zip(*sorted(kmer_counts.items()))
     log_counts = np.log(np.array(y_values) + 1)
-    window_length = min(30, len(log_counts) // 2 * 2 + 1)
+    # the window must be odd, no longer than the data and longer than the polynomial order
+    n_points = len(log_counts)
+    window_length = min(30, n_points if n_points % 2 else n_points - 1)
+    if window_length <= 3:
+        sys.stderr.write("\nAmira: too few k-mer counts to estimate the read depth.\n")
+        return 0
     smoothed_log_counts = savgol_filter(log_counts, window_length, 3)
     peak_indices, _ = find_peaks(smoothed_log_counts)
+    if len(peak_indices) == 0:
+        # no peak in the k-mer histogram, e.g. very low coverage
+        sys.stderr.write("\nAmira: no peak in the k-mer histogram, read depth set to 0.\n")
+        return 0
     # Get the highest peak
     max_peak_index = peak_indices[np.argmax(smoothed_log_counts[peak_indices])]
     depth = x_values[max_peak_index]  # Get k-mer depth based on x-values
@@ -1055,11 +1071,11 @@ def estimate_overall_read_depth(full_reads, k, threads, debug, outdir):
     jf_out = os.path.join(outdir, fastq_basename) + ".jf"
     histo_out = os.path.join(outdir, fastq_basename) + ".histo"
     sys.stderr.write("\nAmira: counting k-mers using Jellyfish.\n")
-    command = (
-        f"bash -c 'jellyfish count -m {k} -s 20M -t {threads} -C <(zcat {full_reads}) -o {jf_out}'"
-    )
-    command += f" && jellyfish histo {jf_out} > {histo_out}"
-    subprocess.run(command, shell=True, check=True)
+    q = shlex.quote
+    script = f"jellyfish count -m {k} -s 20M -t {threads} "
+    script += f"-C <(gzip -dc {q(full_reads)}) -o {q(jf_out)}"
+    script += f" && jellyfish histo {q(jf_out)} > {q(histo_out)}"
+    subprocess.run(["bash", "-c", script], check=True)
     # import the counts
     kmer_counts = import_jellyfish_histo(histo_out)
     # estimate the kmer cutoff
@@ -1068,11 +1084,11 @@ def estimate_overall_read_depth(full_reads, k, threads, debug, outdir):
     jf_out = os.path.join(outdir, fastq_basename) + ".filtered.jf"
     histo_out = os.path.join(outdir, fastq_basename) + ".filtered.histo"
     kmers_out = os.path.join(outdir, fastq_basename) + ".filtered.kmers.txt"
-    command = f"bash -c 'jellyfish count -m {k} -s 20M -L {cutoff} "
-    command += f"-t {threads} -C <(zcat {full_reads}) -o {jf_out}'"
-    command += f" && jellyfish dump -c {jf_out} > {kmers_out}"
-    command += f" && jellyfish histo {jf_out} > {histo_out}"
-    subprocess.run(command, shell=True, check=True)
+    script = f"jellyfish count -m {k} -s 20M -L {cutoff} "
+    script += f"-t {threads} -C <(gzip -dc {q(full_reads)}) -o {q(jf_out)}"
+    script += f" && jellyfish dump -c {q(jf_out)} > {q(kmers_out)}"
+    script += f" && jellyfish histo {q(jf_out)} > {q(histo_out)}"
+    subprocess.run(["bash", "-c", script], check=True)
     # import the counts
     filtered_kmer_counts = import_jellyfish_histo(histo_out)
     # estimate the read depth from the kmerss
@@ -1135,10 +1151,9 @@ def estimate_copy_numbers(
     for locus_reads in tqdm(path_fastqs):
         # query the kmers
         counts_file = locus_reads.replace(".fastq.gz", ".kmer_counts.txt")
-        command = (
-            f"bash -c 'jellyfish query -s <(zcat {locus_reads}) {full_jf_out} > {counts_file}'"
-        )
-        subprocess.run(command, shell=True, check=True)
+        script = f"jellyfish query -s <(gzip -dc {shlex.quote(locus_reads)}) "
+        script += f"{shlex.quote(full_jf_out)} > {shlex.quote(counts_file)}"
+        subprocess.run(["bash", "-c", script], check=True)
         # get the counts of the requested kmers
         depth_estimate = estimate_depth(counts_file)
         # get the id of the path
@@ -1151,6 +1166,11 @@ def estimate_copy_numbers(
                 continue
             # get the gene
             gene = "_".join(allele_name.split("_")[:-1])
+            # the overall depth can be 0 for very low coverage input
+            if not read_depth or read_depth <= 0:
+                normalised_depths[allele_name] = "N/A"
+                mean_depth_per_reference[allele_name] = "N/A"
+                continue
             # store the depth estimate
             normalised_depths[allele_name] = depth_estimate / (
                 read_depth * gene_counts[path_id][gene]
@@ -1280,7 +1300,10 @@ def assemble_full_length_paths(output_dir, cores):
         # define the output assembly file
         flye_dir = os.path.join(assembly_dir, f"path_{path_id}")
         # run flye
-        command = f"flye --nano-raw {fastq_file} --out-dir {flye_dir} --threads {cores}"
+        command = (
+            f"flye --nano-raw {shlex.quote(fastq_file)} "
+            f"--out-dir {shlex.quote(flye_dir)} --threads {cores}"
+        )
         try:
             subprocess.run(command, shell=True, check=True)
         except subprocess.CalledProcessError:

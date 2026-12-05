@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "amira-amr"
-version = "0.11.0"
+version = "0.12.0"
 description = "Amira"
 authors = ["Daniel Anderson <dander@ebi.ac.uk>"]
 license = "Apache-2.0"
@@ -14,7 +14,7 @@ keywords = ["AMR Prediction", "Genotyping", "Sequence Assembly"]
 amira = 'amira.__main__:main'
 
 [tool.poetry.dependencies]
-python = ">=3.10,<3.13"
+python = ">=3.11,<3.13"
 joblib = "1.2.0"
 matplotlib = ">=3.6.2"
 numpy = "1.26.4"
@@ -22,9 +22,9 @@ pandas = "2.2.2"
 pre-commit = ">=4.0.0"
 pyfastaq = "3.17.0"
 pysam = "0.22.0"
-pytest = "7.2.0"
+pytest = "9.0.3"
 scipy = "1.12.0"
-setuptools = "78.1.1"
+setuptools = "84.1.0"
 sourmash = ">=4.8.4"
 suffix-tree = "0.1.2"
 tqdm = "4.66.3"
