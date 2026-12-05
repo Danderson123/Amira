@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/Danderson123/Amira/compare/v0.12.0...v0.12.1) (2026-12-05)
+
+
+### Continuous Integration
+
+* build the SIF on ubuntu-24.04 and add a manual build workflow ([eb9dab2](https://github.com/Danderson123/Amira/commit/eb9dab206a5eccbc6c4aa5619ca937bb7b31d64b))
+
 ## [0.12.0](https://github.com/Danderson123/Amira/compare/v0.11.0...v0.12.0) (2026-12-05)
 
 
