@@ -95,7 +95,7 @@ After installation, make a note of the paths to these binaries as they will be r
 ## Pre-built species-specific panRGs
 [Pandora](https://github.com/iqbal-lab-org/pandora) uses species-specific reference pan-genomes (panRGs) to identify species-specific context genes on each sequencing read (see above for instructions to install Pandora). Amira uses these genes to differentiate the occurrences of multi-copy AMR genes in different genomic contexts. However, in theory, if you are only interested in detected AMR gene presence or absence, any reference panRG can be used as they all contain the same AMR genes. 
 
-Click the relevant link below to download a panRG to run Amira on your favorite bacterial species. If we do not currently support a species you are interested in then we are more than happy to build one, please let us know via a GitHub issue!
+Click the relevant link below to download a panRG to run Amira on your favorite bacterial species. If we do not currently support a species you are interested in then we are more than happy to build one, please let us know via a GitHub issue! You can also build a panRG for any species yourself with the [Amira panRG pipeline](https://github.com/Danderson123/Amira_panRG_pipeline).
 * [*Escherichia coli*](https://figshare.com/ndownloader/files/54318899)
 * [*Klebsiella pneumoniae*](https://figshare.com/ndownloader/files/53398349)
 * [*Enterococcus faecium*](https://figshare.com/ndownloader/files/53395052)
@@ -187,7 +187,7 @@ If you’d like to contribute to Amira, please follow these steps:
 This project is licensed under the Apache License 2.0 License. See the LICENSE file for details.
 
 ## Contact
-For questions, feedback, or issues, please open an issue on GitHub or contact [Daniel Anderson](<mailto:dander@ebi.ac.uk>).
+For questions, feedback, or issues, please open an issue on GitHub or contact [Daniel Anderson](<mailto:danp.anderson@outlook.com>).
 
 ## Additional Resources
 * [Pandora Documentation](https://github.com/iqbal-lab-org/pandora/wiki/Usage)
