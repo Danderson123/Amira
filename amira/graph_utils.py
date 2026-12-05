@@ -72,7 +72,8 @@ def merge_edges(sub_graphs, reference_graph):
                 # get the reference edge
                 reference_edge = reference_graph.get_edge_by_hash(edge_hash)
                 # extend the coverage
-                reference_edge.extend_edge_coverage(reference_edge.get_edge_coverage())
+                edge_in_subgraph = graph.get_edge_by_hash(edge_hash)
+                reference_edge.extend_edge_coverage(edge_in_subgraph.get_edge_coverage())
 
 
 def merge_reads(sub_graphs, reference_graph):

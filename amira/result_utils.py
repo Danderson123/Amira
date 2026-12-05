@@ -106,10 +106,10 @@ def write_allele_fastq(reads_for_allele, fastq_content, output_dir, allele_name)
         end = int(underscore_split[-1])
         fastq_data = fastq_content[read_name].copy()
         fastq_data["sequence"] = fastq_data["sequence"][
-            max([0, start - 250]) : min([len(fastq_data["sequence"]) - 1, end + 250])
+            max([0, start - 250]) : min([len(fastq_data["sequence"]), end + 250])
         ]
         fastq_data["quality"] = fastq_data["quality"][
-            max([0, start - 250]) : min([len(fastq_data["quality"]) - 1, end + 250])
+            max([0, start - 250]) : min([len(fastq_data["quality"]), end + 250])
         ]
         if fastq_data["sequence"] != "":
             read_subset[read_name] = fastq_data
@@ -1190,6 +1190,8 @@ def write_fastqs_for_genes_with_short_reads(
     allele_component_mapping,
 ):
     for allele in clusters_to_add:
+        if len(clusters_to_add[allele]) == 0:
+            continue
         files_to_assemble.append(
             write_allele_fastq(clusters_to_add[allele], fastq_content, output_dir, allele)
         )
@@ -1219,6 +1221,8 @@ def write_fastqs_for_genes(
     for component in tqdm(clusters_of_interest):
         for gene in clusters_of_interest[component]:
             for allele in clusters_of_interest[component][gene]:
+                if len(clusters_of_interest[component][gene][allele]) == 0:
+                    continue
                 files_to_assemble.append(
                     write_allele_fastq(
                         clusters_of_interest[component][gene][allele],
