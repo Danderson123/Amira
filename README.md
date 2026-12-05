@@ -161,7 +161,7 @@ For additional options and configurations, run:
 amira --help
 ```
 ## Citation
-If you use Amira, please cite:
+If you use Amira, please cite the paper below. You can also print this with `amira --citation`.
 
 ```
 @article{Anderson2026Amira,

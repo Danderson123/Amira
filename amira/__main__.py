@@ -7,6 +7,7 @@ import time
 import matplotlib
 
 from amira.__init__ import __version__
+from amira.citation import CITATION
 from amira.construct_graph import GeneMerGraph
 from amira.graph_utils import (
     build_multiprocessed_graph,
@@ -48,6 +49,17 @@ from amira.result_utils import (
 )
 
 matplotlib.use("Agg")
+
+
+class CitationAction(argparse.Action):
+    """print the citation and exit, like --version"""
+
+    def __init__(self, option_strings, dest, **kwargs):
+        super().__init__(option_strings, dest, nargs=0, default=argparse.SUPPRESS, **kwargs)
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        sys.stdout.write(CITATION)
+        parser.exit()
 
 
 def get_options() -> argparse.Namespace:
@@ -282,6 +294,9 @@ def get_options() -> argparse.Namespace:
         default=None,
     )
     parser.add_argument("--version", action="version", version="%(prog)s v" + __version__)
+    parser.add_argument(
+        "--citation", action=CitationAction, help="Show how to cite Amira and exit."
+    )
     args = parser.parse_args()
     if args.pandoraJSON and not args.gene_positions:
         parser.error("--gene-positions is required when --pandoraJSON is used.")
