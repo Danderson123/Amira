@@ -99,6 +99,7 @@ def get_options() -> argparse.Namespace:
             "Enterococcus_faecium",
             "Streptococcus_pneumoniae",
             "Staphylococcus_aureus",
+            "Legionella_pneumophila",
             "ESKAPEES",
         ],
         help="The species you want to run Amira on.",
