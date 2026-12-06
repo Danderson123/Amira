@@ -1313,18 +1313,9 @@ class GeneMerGraph:
         # align the new and old lists of genes
         alignment = self.needleman_wunsch(closest, self.get_reads()[read_id])
         # modify the gene positions
-        current_index = 0
-        new_positions = []
-        for i in range(len(alignment)):
-            col = alignment[i]
-            if col[0] != "*":
-                if col[1] != col[0]:
-                    new_positions.append((None, None))
-                else:
-                    new_positions.append(self.get_gene_positions()[read_id][current_index])
-                    current_index += 1
-            else:
-                current_index += 1
+        new_positions = self.get_new_gene_position_core(
+            alignment, self.get_gene_positions()[read_id]
+        )
         # infer the missing gene positions
         new_positions = self.replace_invalid_gene_positions(new_positions, fastq_data, read_id)
         self.get_gene_positions()[read_id] = new_positions
@@ -1648,6 +1639,9 @@ class GeneMerGraph:
             if col[0] != "*":
                 if col[1] != col[0]:
                     new_core_gene_positions.append((None, None))
+                    # a substituted gene still consumes a position on the original read
+                    if col[1] != "*":
+                        core_position_index += 1
                 else:
                     new_core_gene_positions.append(core_gene_positions[core_position_index])
                     core_position_index += 1
@@ -1795,6 +1789,9 @@ class GeneMerGraph:
                     low_coverage_minimizers = self.get_minimizers_from_minhashes(
                         lower_coverage_path, path_minimizers
                     )
+                    # paths too short to have any minimizers cannot be compared
+                    if len(high_coverage_minimizers) == 0 or len(low_coverage_minimizers) == 0:
+                        continue
                     # see how similar the paths are based on their minimizers
                     containment = max(
                         [
@@ -2454,6 +2451,9 @@ class GeneMerGraph:
                     clusters_to_delete.add(a2)
         for d in clusters_to_delete:
             del gene_clusters[d]
+        # drop alleles that no read supports, e.g. if the path is repeated on every read
+        for a in [a for a in gene_clusters if len(gene_clusters[a]) == 0]:
+            del gene_clusters[a]
         return gene_clusters, path_reads
 
     def new_get_minhashes_for_paths(self, pathsOfInterest, fastq_dict):
@@ -2788,6 +2788,8 @@ class GeneMerGraph:
     ):
         # iterate through the alleles
         for allele in finalAllelesOfInterest:
+            if len(finalAllelesOfInterest[allele]) == 0:
+                continue
             # get the component of this allele
             for read_id in finalAllelesOfInterest[allele]:
                 for node_hash in self.get_readNodes()["_".join(read_id.split("_")[:-2])]:
@@ -2880,8 +2882,10 @@ class GeneMerGraph:
                 allele_counts[geneOfInterest] += 1
 
     def assign_reads_to_genes(
-        self, listOfGenes, cores, allele_counts={}, mean_node_coverage=None, path_threshold=5
+        self, listOfGenes, cores, allele_counts=None, mean_node_coverage=None, path_threshold=5
     ):
+        if allele_counts is None:
+            allele_counts = {}
         # initialise dictionaries to track the alleles
         clustered_reads = {}
         path_reads = {}
