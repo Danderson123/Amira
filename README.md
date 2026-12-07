@@ -17,7 +17,7 @@ Amira requires Python and three additional non-Python tools for optimal function
 - **Pandora >=0.12.0** to identify the genes on each sequencing read.
 - **minimap2** for sequence alignment.
 - **samtools** for processing alignments.
-- **racon** for allele polishing.
+- **racon** for allele polishing. (The `racon=1.4.10` conda build for Intel macOS segfaults. If Amira prints `Error running racon`, install `racon=1.5.0` instead.)
 - **Jellyfish** for cellular copy number estimation.
 
 ## Installation
