@@ -2,7 +2,7 @@
 name = "amira-amr"
 version = "0.12.1"
 description = "Amira"
-authors = ["Daniel Anderson <dander@ebi.ac.uk>"]
+authors = ["Daniel Anderson <danp.anderson@outlook.com>"]
 license = "Apache-2.0"
 readme = "README.md"
 homepage = "https://github.com/Danderson123/amira"

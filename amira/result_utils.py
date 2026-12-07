@@ -498,6 +498,20 @@ def get_allele_sequence(gene_name, allele, reference_genes):
     return reference_genes[gene_name][allele]
 
 
+def empty_allele_result(allele_name, unique_reads):
+    return {
+        "Determinant name": "",
+        "Sequence name": "",
+        "Closest reference": "",
+        "Reference length": 0,
+        "Identity (%)": 0,
+        "Coverage (%)": 0,
+        "Cigar string": "",
+        "Amira allele": allele_name,
+        "Number of reads used for polishing": len(unique_reads),
+    }
+
+
 def compare_reads_to_references(
     allele_file,
     output_dir,
@@ -546,6 +560,7 @@ def compare_reads_to_references(
             [f">{valid_allele}\n{valid_allele_sequence[first_base: last_base+1]}"],
         )
         iterations = 5
+        racon_failed = False
         for _ in range(iterations):
             try:
                 racon_one_iteration(
@@ -560,7 +575,16 @@ def compare_reads_to_references(
                     samtools_path,
                 )
             except subprocess.CalledProcessError:
-                sys.stderr.write("\nAmira: Error running racon. Please submit a GitHub issue.\n")
+                sys.stderr.write(
+                    f"\nAmira: Error running racon for {allele_name}. Please submit a GitHub issue.\n"
+                )
+                racon_failed = True
+                break
+        # a failed or empty racon run leaves no sequence to map back to the references
+        polished_path = os.path.join(output_dir, "04.polished_sequence.fasta")
+        if racon_failed or not os.path.exists(polished_path) or os.path.getsize(polished_path) == 0:
+            sys.stderr.write(f"\nAmira: no polished sequence for {allele_name}, skipping it.\n")
+            return empty_allele_result(allele_name, unique_reads)
         bam_file = map_reads(
             output_dir,
             os.path.join(output_dir, "01.reference_alleles.fasta"),
@@ -573,6 +597,11 @@ def compare_reads_to_references(
         validity, references, _ = get_closest_allele(
             bam_file, "allele", required_identity, required_coverage
         )
+        if len(references) == 0:
+            sys.stderr.write(
+                f"\nAmira: polished sequence for {allele_name} matches no reference allele.\n"
+            )
+            return empty_allele_result(allele_name, unique_reads)
         max_similarity = references[0][1]
         references = [r for r in references if r[1] == max_similarity]
         if len(references) == 1:
@@ -719,17 +748,7 @@ def compare_reads_to_references(
                 "Number of reads used for polishing": len(unique_reads),
             }
         else:
-            return {
-                "Determinant name": "",
-                "Sequence name": "",
-                "Closest reference": "",
-                "Reference length": 0,
-                "Identity (%)": 0,
-                "Coverage (%)": 0,
-                "Cigar string": "",
-                "Amira allele": allele_name,
-                "Number of reads used for polishing": len(unique_reads),
-            }
+            return empty_allele_result(allele_name, unique_reads)
 
 
 def get_alleles(
