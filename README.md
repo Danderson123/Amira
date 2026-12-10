@@ -113,6 +113,12 @@ Once you have installed the Python dependencies and added Pandora, Racon, Minima
 amira --reads <PATH TO READ FASTQ> --output <OUTPUT_DIR> --species <SPECIES> --panRG-path <PANRG PATH> --cores <CPUS>
 ```
 
+### Mutations column
+
+`amira_results.tsv` has a `Mutations` column listing how each polished allele differs from its closest reference allele. Positions are 1-based coordinates in that reference allele. Substitutions are written `<reference base><position><allele base>` (for example `A2064G`), insertions as `2060_2061insG` and deletions as `2060delA` or `2060_2062delACG`. The column is empty when the allele is identical to the reference, and when several references tie, one list per reference is given, separated by `/`.
+
+The coordinates are those of the reference allele, so they can differ from the numbering used in the literature. For example, *E. coli* 23S rRNA position 2058 is position 2064 in the *L. pneumophila* Philadelphia-1 `rrl` reference. Differences from the reference include natural variation between strains, not only resistance mutations, so compare the positions you care about against a list of known resistance mutations. Insertions and deletions in homopolymers can be nanopore errors.
+
 ## Running Amira on assemblies
 
 Amira can be run on assemblies using this command:

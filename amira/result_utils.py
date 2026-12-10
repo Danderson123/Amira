@@ -498,6 +498,75 @@ def get_allele_sequence(gene_name, allele, reference_genes):
     return reference_genes[gene_name][allele]
 
 
+def read_fasta_sequences(fasta_path):
+    sequences = {}
+    name = None
+    with open(fasta_path) as i:
+        for line in i:
+            line = line.strip()
+            if line.startswith(">"):
+                name = line[1:].split()[0]
+                sequences[name] = []
+            elif name is not None:
+                sequences[name].append(line)
+    return {k: "".join(v).upper() for k, v in sequences.items()}
+
+
+def reverse_complement(sequence):
+    return sequence.translate(str.maketrans("ACGTN", "TGCAN"))[::-1]
+
+
+def get_mutations(bam_file_path, reference_name, cigarstring, reference_sequences, query_sequence):
+    """List the differences between a polished allele and its closest reference allele.
+
+    Positions are 1-based coordinates in the reference allele. Substitutions are written
+    as <ref><pos><alt> (e.g. A2060G), insertions as <pos>_<pos+1>ins<bases> and deletions as
+    <pos>del<bases> or <start>_<end>del<bases>. Returns "" when there are no differences and
+    "NA" when the alignment cannot be found.
+    """
+    if reference_name not in reference_sequences:
+        return "NA"
+    reference_bases = reference_sequences[reference_name]
+    with pysam.AlignmentFile(bam_file_path, "rb") as bam_file:
+        for read in bam_file.fetch():
+            if (
+                read.is_unmapped
+                or read.reference_name != reference_name
+                or read.cigarstring != cigarstring
+            ):
+                continue
+            query = query_sequence.upper()
+            if read.is_reverse:
+                query = reverse_complement(query)
+            query_pos = 0
+            reference_pos = read.reference_start
+            mutations = []
+            for op, length in read.cigartuples:
+                if op in (0, 7, 8):
+                    for k in range(length):
+                        ref_base = reference_bases[reference_pos + k]
+                        alt_base = query[query_pos + k]
+                        if op == 8 or (op == 0 and ref_base != alt_base):
+                            mutations.append(f"{ref_base}{reference_pos + k + 1}{alt_base}")
+                    query_pos += length
+                    reference_pos += length
+                elif op == 1:
+                    inserted = query[query_pos : query_pos + length]
+                    mutations.append(f"{reference_pos}_{reference_pos + 1}ins{inserted}")
+                    query_pos += length
+                elif op == 2:
+                    deleted = reference_bases[reference_pos : reference_pos + length]
+                    if length == 1:
+                        mutations.append(f"{reference_pos + 1}del{deleted}")
+                    else:
+                        mutations.append(f"{reference_pos + 1}_{reference_pos + length}del{deleted}")
+                    reference_pos += length
+                elif op == 4:
+                    query_pos += length
+            return ",".join(mutations)
+    return "NA"
+
+
 def empty_allele_result(allele_name, unique_reads):
     return {
         "Determinant name": "",
@@ -507,6 +576,7 @@ def empty_allele_result(allele_name, unique_reads):
         "Identity (%)": 0,
         "Coverage (%)": 0,
         "Cigar string": "",
+        "Mutations": "",
         "Amira allele": allele_name,
         "Number of reads used for polishing": len(unique_reads),
     }
@@ -602,6 +672,11 @@ def compare_reads_to_references(
                 f"\nAmira: polished sequence for {allele_name} matches no reference allele.\n"
             )
             return empty_allele_result(allele_name, unique_reads)
+        with open(os.path.join(output_dir, "04.polished_sequence.fasta")) as i:
+            polished_sequence = "".join(i.read().split("\n")[1:])
+        reference_sequences = read_fasta_sequences(
+            os.path.join(output_dir, "01.reference_alleles.fasta")
+        )
         max_similarity = references[0][1]
         references = [r for r in references if r[1] == max_similarity]
         if len(references) == 1:
@@ -648,6 +723,9 @@ def compare_reads_to_references(
                 "Identity (%)": round(identity * 100, 1),
                 "Coverage (%)": min(100.0, round(coverage_proportion * 100, 1)),
                 "Cigar string": cigarstring,
+                "Mutations": get_mutations(
+                    bam_file, closest_allele, cigarstring, reference_sequences, polished_sequence
+                ),
                 "Amira allele": allele_name,
                 "Number of reads used for polishing": len(unique_reads),
             }
@@ -659,8 +737,12 @@ def compare_reads_to_references(
                 [],
                 [],
             )
+            mutations_list = []
             for r in references:
                 closest_allele.append(r[0])
+                mutations_list.append(get_mutations(
+                        bam_file, r[0], r[4], reference_sequences, polished_sequence
+                    ))
                 match_length.append(r[2])
                 coverage_proportion.append(r[3])
                 cigarstrings.append(r[4])
@@ -702,6 +784,7 @@ def compare_reads_to_references(
                     [str(min(100.0, round(p * 100, 1))) for p in coverage_proportion]
                 ),
                 "Cigar string": "/".join(cigarstrings),
+                "Mutations": "/".join(mutations_list),
                 "Amira allele": allele_name,
                 "Number of reads used for polishing": len(unique_reads),
             }
@@ -744,6 +827,7 @@ def compare_reads_to_references(
                 "Identity (%)": round(identity * 100, 1),
                 "Coverage (%)": min(100.0, round(coverage_proportion * 100, 1)),
                 "Cigar string": cigarstring,
+                "Mutations": "",
                 "Amira allele": allele_name,
                 "Number of reads used for polishing": len(unique_reads),
             }
