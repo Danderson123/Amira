@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.13.0](https://github.com/Danderson123/Amira/compare/v0.12.1...v0.13.0) (2026-12-13)
+
+
+### Documentation
+
+* cite the published Genome Biology paper instead of the bioRxiv preprint ([dc09011](https://github.com/Danderson123/Amira/commit/dc09011c18030b0813451eb88f7a8bb4635491af))
+* link the Legionella pneumophila panRG ([e8a7059](https://github.com/Danderson123/Amira/commit/e8a705973727bba6bdd2849dad50b1e895a42bbc))
+* link the panRG pipeline and update the contact email ([de97f3b](https://github.com/Danderson123/Amira/commit/de97f3be00c0dfab9ad65bad3d422f75e3b54cb0))
+
+
+### Features
+
+* add --citation option to show how to cite Amira ([2b76a4a](https://github.com/Danderson123/Amira/commit/2b76a4a8c47005d044bdd00204e3f3c0cbedf5c4))
+* add a Mutations column listing differences from the closest reference allele ([b00f914](https://github.com/Danderson123/Amira/commit/b00f914bf82b102b35b22c7704092e8edfa98008))
+* add Legionella_pneumophila species assets ([e541772](https://github.com/Danderson123/Amira/commit/e541772323798661f1b65062b9bd5d36289efd3e))
+* add Legionella_pneumophila to supported species choices ([ea63200](https://github.com/Danderson123/Amira/commit/ea63200ec2231746e08d0e9913885543fe94c182))
+
+
+### Bug Fixes
+
+* skip alleles when racon fails instead of crashing on an empty reference list ([20a1440](https://github.com/Danderson123/Amira/commit/20a1440d79a875e398ce12171fb75082a21bdc23))
+
+
+### Styles
+
+* apply pre-commit formatting and fix flake8 warnings ([3e4e039](https://github.com/Danderson123/Amira/commit/3e4e039149f7606d7491733e66168d1ec8aeebc3))
+
 ## [0.12.1](https://github.com/Danderson123/Amira/compare/v0.12.0...v0.12.1) (2026-12-05)
 
 
