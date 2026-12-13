@@ -33,6 +33,7 @@ from amira.read_utils import (
     write_modified_fastq,
 )
 from amira.result_utils import (
+    add_amr_alleles,
     assemble_full_length_paths,
     estimate_copy_numbers,
     filter_results,
@@ -357,6 +358,103 @@ def process_fasta_input(assembly, quiet, output_dir):
     return read_fastq_path, fastq_content
 
 
+def has_genomic_context(annotatedReads, sample_genesOfInterest, k=3, min_fraction=0.1):
+    """True if at least min_fraction of the reads carrying an AMR gene have >=k gene calls,
+    i.e. can be placed in the gene-mer graph. If not, the panRG gives (almost) no genomic
+    context for these reads."""
+    with_amr = 0
+    with_context = 0
+    for genes in annotatedReads.values():
+        if any(g[1:] in sample_genesOfInterest for g in genes):
+            with_amr += 1
+            if len(genes) >= k:
+                with_context += 1
+    return with_amr > 0 and with_context / with_amr >= min_fraction
+
+
+def report_genes_without_context(
+    args,
+    annotatedReads,
+    gene_position_dict,
+    sample_genesOfInterest,
+    fastq_content,
+    reference_alleles,
+    pandora_consensus,
+    sequence_names,
+    plasmid_genes,
+    mean_read_depth,
+):
+    """Fallback for samples where no read with an AMR gene has genomic context.
+
+    Genes cannot be placed in the gene-mer graph so the gene copies are not resolved
+    and no copy number is estimated; each gene is reported once and flagged."""
+    message = "\nAmira: WARNING: fewer than 10% of the reads carrying an AMR gene have "
+    message += "genomic context (>=3 gene calls) in the panRG. This usually means the panRG "
+    message += "does not match "
+    message += "the species in this sample. Amira cannot separate gene copies or estimate "
+    message += "copy numbers, so AMR genes will be reported by presence only and flagged "
+    message += '"No genomic context".\n'
+    sys.stderr.write(message)
+    if not os.path.exists(os.path.join(args.output_dir, "AMR_allele_fastqs")):
+        os.mkdir(os.path.join(args.output_dir, "AMR_allele_fastqs"))
+    short_reads = {r: g for r, g in annotatedReads.items()}
+    short_read_gene_positions = {r: gene_position_dict[r] for r in short_reads}
+    clusters_to_add = add_amr_alleles(
+        short_reads, short_read_gene_positions, sample_genesOfInterest, set(), {}
+    )
+    longest_reads_for_genes, files_to_assemble = write_fastqs_for_genes_with_short_reads(
+        clusters_to_add, 1, [], args.output_dir, [], fastq_content, {}, {}
+    )
+    supplemented_clusters_of_interest = dict(clusters_to_add)
+    longest_read_lengths = {}
+    for row in longest_reads_for_genes:
+        longest_read_lengths[row.split("\n")[0].replace(">", "")] = len(
+            "".join(row.split("\n")[1:])
+        )
+    result_df = get_alleles(
+        files_to_assemble,
+        args.racon_path,
+        args.cores,
+        os.path.join(args.output_dir, "AMR_allele_fastqs"),
+        reference_alleles,
+        pandora_consensus,
+        sequence_names,
+        args.debug,
+        args.minimap2_path,
+        args.identity,
+        args.coverage,
+        args.samtools_path,
+    )
+    if len(result_df) == 0:
+        write_empty_result(args.output_dir)
+        sys.exit(0)
+    copy_numbers = {a: "N/A" for a in result_df["Amira allele"]}
+    result_df = supplement_result_df(
+        result_df, copy_numbers, dict(copy_numbers), longest_read_lengths, args.debug
+    )
+    result_df = filter_results(
+        result_df,
+        args.min_relative_depth,
+        supplemented_clusters_of_interest,
+        annotatedReads,
+        sample_genesOfInterest,
+        args.identity,
+        args.coverage,
+        mean_read_depth,
+        plasmid_genes,
+        True,
+    )
+    result_df["Comments"] = [
+        ("No genomic context. " + str(c)).strip() for c in result_df["Comments"]
+    ]
+    result_df = result_df.sort_values(by="Determinant name")
+    if args.names:
+        sample_name = os.path.basename(args.reads)
+        result_df.insert(0, "Sample", [sample_name] * len(result_df))
+    result_df.to_csv(os.path.join(args.output_dir, "amira_results.tsv"), sep="\t", index=False)
+    sys.exit(0)
+
+
 def build_and_correct_graph(
     new_annotatedReads,
     new_gene_position_dict,
@@ -582,6 +680,20 @@ def main() -> None:
         write_empty_result(args.output_dir)
         # exit
         sys.exit(0)
+    # fall back to reporting presence only if the panRG gives no genomic context
+    if args.reads is not None and not has_genomic_context(annotatedReads, sample_genesOfInterest):
+        report_genes_without_context(
+            args,
+            annotatedReads,
+            gene_position_dict,
+            sample_genesOfInterest,
+            fastq_content,
+            reference_alleles,
+            pandora_consensus,
+            sequence_names,
+            plasmid_genes,
+            mean_read_depth,
+        )
     # write out debug files if specified
     if args.debug:
         plot_read_length_distribution(annotatedReads, args.output_dir)
