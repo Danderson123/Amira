@@ -559,7 +559,9 @@ def get_mutations(bam_file_path, reference_name, cigarstring, reference_sequence
                     if length == 1:
                         mutations.append(f"{reference_pos + 1}del{deleted}")
                     else:
-                        mutations.append(f"{reference_pos + 1}_{reference_pos + length}del{deleted}")
+                        mutations.append(
+                            f"{reference_pos + 1}_{reference_pos + length}del{deleted}"
+                        )
                     reference_pos += length
                 elif op == 4:
                     query_pos += length
@@ -646,7 +648,8 @@ def compare_reads_to_references(
                 )
             except subprocess.CalledProcessError:
                 sys.stderr.write(
-                    f"\nAmira: Error running racon for {allele_name}. Please submit a GitHub issue.\n"
+                    f"\nAmira: Error running racon for {allele_name}. "
+                    "Please submit a GitHub issue.\n"
                 )
                 racon_failed = True
                 break
@@ -740,9 +743,9 @@ def compare_reads_to_references(
             mutations_list = []
             for r in references:
                 closest_allele.append(r[0])
-                mutations_list.append(get_mutations(
-                        bam_file, r[0], r[4], reference_sequences, polished_sequence
-                    ))
+                mutations_list.append(
+                    get_mutations(bam_file, r[0], r[4], reference_sequences, polished_sequence)
+                )
                 match_length.append(r[2])
                 coverage_proportion.append(r[3])
                 cigarstrings.append(r[4])

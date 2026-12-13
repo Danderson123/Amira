@@ -1,5 +1,7 @@
 """The citation for Amira, shown by `amira --citation` and reproduced in the README."""
 
+# flake8: noqa: W191,E501  (the BibTeX is kept verbatim from the journal, tabs included)
+
 BIBTEX = """@article{Anderson2026Amira,
 	author = {Anderson, Daniel and Lima, Leandro and Le, Trieu and Judd, Louise and Wick, Ryan and Iqbal, Zamin},
 	title = {Amira: detection of single and multi-copy antimicrobial resistance genes directly from long reads using gene-space de Bruijn graphs},
