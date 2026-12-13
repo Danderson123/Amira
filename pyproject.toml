@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "amira-amr"
-version = "0.13.0"
+version = "0.13.1"
 description = "Amira"
 authors = ["Daniel Anderson <danp.anderson@outlook.com>"]
 license = "Apache-2.0"

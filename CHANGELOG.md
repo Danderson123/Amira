@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.1](https://github.com/Danderson123/Amira/compare/v0.13.0...v0.13.1) (2026-12-13)
+
+
+### Documentation
+
+* clarify that using a panRG from a different species is not validated ([38dfcea](https://github.com/Danderson123/Amira/commit/38dfcea620da5538b7de8c45e03a4c81d4526543))
+
+
+### Bug Fixes
+
+* report AMR genes by presence with a warning when the panRG gives no genomic context ([066bbde](https://github.com/Danderson123/Amira/commit/066bbdeb572cb0b5feacf60cc7070cca552f1e42))
+
 ## [0.13.0](https://github.com/Danderson123/Amira/compare/v0.12.1...v0.13.0) (2026-12-13)
 
 
